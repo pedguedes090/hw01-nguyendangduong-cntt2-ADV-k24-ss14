@@ -1,0 +1,5 @@
+COT SAU (ban moi, da chay migration tren ban sao luu): id,customer,phone,service,weight,total,status,received_date,pickup_date,delivered_date,express
+1 Anh Dũng 3kg 45000 express=0
+2 Chị Mai 2kg 60000 express=0
+3 Bác Tâm 7kg 126000 express=0
+4 Chị Hạnh 5kg 100000 express=0
