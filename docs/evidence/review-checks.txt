@@ -1,0 +1,13 @@
+== Kiểm 2: hai tiến trình cùng DB_PATH (CSDL đã có cột express)
+   tiến trình 1: chạy được
+   tiến trình 2: chạy được
+   => chưa tái hiện được cảnh hai tiến trình tranh nhau ALTER TABLE; chỉ xảy ra nếu cùng khởi động trên CSDL chưa có cột
+
+== Kiểm 3: POST /api/orders với thân "{oops"
+   mã 400, thân {"error":"Thiếu tên khách"}
+   => câu lỗi nói "Thiếu tên khách" chứ không nói JSON hỏng
+
+== Kiểm 4: chèn một dòng có customer = NULL rồi gọi GET /api/orders?q=a
+   GET /api/orders     -> 200
+   GET /api/orders?q=a -> KHÔNG TRẢ LỜI (fetch failed)
+   stderr: file:///C:/Users/dun/Downloads/baitapvenha/ss14/hw01-nguyendangduong-cntt2-ADV-k24-ss14/laundry-shop/server.js:85 if (q && rows[i].customer.toLowerCase().indexO
