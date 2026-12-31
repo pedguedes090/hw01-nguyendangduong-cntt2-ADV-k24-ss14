@@ -21,6 +21,12 @@ function day(n) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
+// CSDL cua phien ban truoc chua co cot express: them cot moi, dong cu tu nhan 0 (khong phai phieu gap).
+var columns = db.prepare('PRAGMA table_info(orders)').all();
+if (!columns.some(function (c) { return c.name === 'express'; })) {
+  db.exec('ALTER TABLE orders ADD COLUMN express INTEGER NOT NULL DEFAULT 0');
+}
+
 if (db.prepare('SELECT COUNT(*) AS c FROM orders').get().c == 0) {
   var ins = db.prepare('INSERT INTO orders (customer,phone,service,weight,total,status,received_date,pickup_date,delivered_date) VALUES (?,?,?,?,?,?,?,?,?)');
   ins.run('Anh Dũng', '0901000111', 'wash', 3, 45000, 'delivered', day(-2), day(0), day(0));
@@ -36,7 +42,8 @@ function send(res, code, data) {
 
 function toJson(r) {
   return {id: r.id, customer: r.customer, phone: r.phone, service: r.service, weight: r.weight, total: r.total,
-    status: r.status, receivedDate: r.received_date, pickupDate: r.pickup_date, deliveredDate: r.delivered_date};
+    status: r.status, receivedDate: r.received_date, pickupDate: r.pickup_date, deliveredDate: r.delivered_date,
+    express: r.express === 1};
 }
 
 function body(req) {
@@ -51,13 +58,17 @@ function body(req) {
 
 // tinh tien. sua gia thi nho sua ca ben App.jsx
 // Bang gia o quay: tu 5 kg (tinh ca 5 kg) duoc giam 10%.
-function calc(service, weight) {
+// Phieu gap: cong 30% SAU khi da giam gia.
+var EXTRA_FOR_EXPRESS = 0.3;
+
+function calc(service, weight, express) {
   var p = 0;
   if (service == 'wash') p = 15000;
   if (service == 'wash_dry') p = 20000;
   if (service == 'wash_iron') p = 30000;
   var t = p * weight;
   if (weight >= 5) t = t - t * 0.1;
+  if (express) t = t + t * EXTRA_FOR_EXPRESS;
   return Math.round(t);
 }
 
@@ -85,8 +96,10 @@ const server = createServer(async (req, res) => {
     if (['wash', 'wash_dry', 'wash_iron'].indexOf(b.service) < 0) return send(res, 400, {error: 'Chưa chọn dịch vụ'});
     var w = Number(b.weight);
     if (!(w > 0 && w <= 100)) return send(res, 400, {error: 'Số kg không hợp lệ'});
-    var info = db.prepare('INSERT INTO orders (customer,phone,service,weight,total,status,received_date,pickup_date,delivered_date) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(String(b.customer).trim(), b.phone, b.service, w, calc(b.service, w), 'received', day(0), day(2), null);
+    if (b.express !== undefined && typeof b.express !== 'boolean') return send(res, 400, {error: 'Giặt gấp chỉ nhận true hoặc false'});
+    var express = b.express === true;
+    var info = db.prepare('INSERT INTO orders (customer,phone,service,weight,total,status,received_date,pickup_date,delivered_date,express) VALUES (?,?,?,?,?,?,?,?,?,?)')
+      .run(String(b.customer).trim(), b.phone, b.service, w, calc(b.service, w, express), 'received', day(0), express ? day(0) : day(2), null, express ? 1 : 0);
     return send(res, 201, toJson(db.prepare('SELECT * FROM orders WHERE id = ?').get(info.lastInsertRowid)));
   }
 
