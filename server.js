@@ -50,13 +50,14 @@ function body(req) {
 }
 
 // tinh tien. sua gia thi nho sua ca ben App.jsx
+// Bang gia o quay: tu 5 kg (tinh ca 5 kg) duoc giam 10%.
 function calc(service, weight) {
   var p = 0;
   if (service == 'wash') p = 15000;
   if (service == 'wash_dry') p = 20000;
   if (service == 'wash_iron') p = 30000;
   var t = p * weight;
-  if (weight > 5) t = t - t * 0.1;
+  if (weight >= 5) t = t - t * 0.1;
   return Math.round(t);
 }
 
